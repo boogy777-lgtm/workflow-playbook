@@ -24,8 +24,8 @@ Prepare compact ⇒ CHECKPOINT; overwrite(HANDOFF.md); stop expansion
 
 | Comparison (UTF-8 bytes) | Original | Current | Reduction |
 |---|---:|---:|---:|
-| Canonical playbook | 40,262 | 17,231 | 57.2% |
-| Operational Markdown¹ | 46,956 | 19,389 | 58.7% |
+| Canonical playbook | 40,262 | 18,756 | 53.4% |
+| Operational Markdown¹ | 46,956 | 20,914 | 55.5% |
 
 ¹ Playbook, instructions template, checker guide, and installed bootstrap (current only). Original baseline: [initial mirror commit](https://github.com/boogy777-lgtm/workflow-playbook/commit/b5ca92240591d0675b74221cd6d15598df23744d). These are measured byte counts, not claimed tokenizer counts. Actual token savings depend on the model, tokenizer and task; removing historical rounds from startup avoids context growth with completed iterations. Human-facing documentation is excluded from the installed package and the comparison.
 
@@ -43,8 +43,25 @@ Prepare compact ⇒ CHECKPOINT; overwrite(HANDOFF.md); stop expansion
 **After**
 
 ```text
-parts: все электрические УГО (вкл. УГО только в виде определений).
+parts:все электрические УГО, вкл. существующие только как определения
 ```
+
+## Generated project records
+
+All generated workflow MD files use one grammar defined in `PLAYBOOK.md`: KV (key:value) for requirements and snapshots, PSV (pipe-separated values) for record collections. Field order, state codes and escaping rules are defined once in the parent. Generated files contain data, not Markdown tables, headers or instructions. Raw source material and existing unrelated documents are exempt.
+
+| File | Serialization | Example (illustrative) |
+|---|---|---|
+| `AGENTS.md` | Bootstrap | `Read PLAYBOOK.md; execute START.` |
+| `REQUIREMENTS.md` | KV | `parts:all electrical symbols, incl. definition-only` |
+| `todo.md` | PSV | `1\|W\|-\|parts, macros, scope\|sheets 5–7 → REQUIREMENTS.md` |
+| `LEARNINGS.md` | PSV | `L1\|import\|duplicate ID\|reject before insert` |
+| `RESEARCH.md` | PSV | `E1\|macro level supported\|spec.md#macros` |
+| `LAST_STATE.md` | KV | `rev:42` (plus required state keys) |
+| `HANDOFF.md` | KV | `state_rev:42` and `reason:prepare-compact` |
+| Scoped specs | PSV / required native syntax | `INV1\|pin ID unique per device` |
+
+Missing trailing optional fields are omitted; unknown is `?`, known absence is `-`. A format migration preserves live IDs, evidence, acceptance and retries rather than resetting project state.
 
 ## Install only the workflow
 

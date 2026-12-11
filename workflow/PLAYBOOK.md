@@ -52,6 +52,7 @@ START:
   locate root; read PB; read S if present; resolve recorded workflow source;
   known newer workflow ⇒ SYNC; reread PB;
   legacy state ∧ ¬migrated ⇒ MIGRATE;
+  legacy managed format ⇒ FORMAT_MIGRATE;
   reconcile(actual_files, S); load Q cursor/open dependencies;
   load R,L,E,D by scope/index
 missing(S) ∨ stale(S) ⇒ reconstruct(actual evidence, user); unknown=?
@@ -77,26 +78,29 @@ MIGRATE:
   update bootstrap/host instructions; exclude MILESTONES from START
 migrated := verified migration receipt
 F(permanent deletion without approval ∨ guessing missing state)
+FORMAT_MIGRATE:
+  decode prior schema; preserve G; map live records to current schema;
+  verify semantic equivalence, IDs/refs, acceptance, evidence, retries;
+  ambiguous/missing field ⇒ ?; block affected transition; resolve;
+  atomic replace managed records; CHECKPOINT; stale H ⇒ regenerate on demand
+F(rewrite raw inputs ∨ unrelated/user-authored docs)
 ```
 
 ## 2. State
 
-```yaml
-# LAST_STATE.md — replace
-rev: 0
-round: 0
-phase: LOCATE
-status: ready
-root: <approved private locator>
-source: <workflow repo/ref + installed commit | local | ?>
-storage: durable | ephemeral+durable-target | unknown
-cursor: <task-id/step | ->
-base: <fingerprint | ?>
-inflight: <scope/intent/backup refs | ->
-last: <latest result/evidence ref | ->
-next: <one action | ->
-block: <open blocker refs | ->
-close: <outcome/limitation refs/resume | ->
+```text
+S := KV singleton
+required: rev,round,phase,status,root,source,storage,base,next
+optional: cursor,inflight,last,block,close
+source := workflow repo/ref + installed commit | local | ?
+storage := durable | ephemeral+durable-target | ?
+base := fingerprint | ?
+cursor := task-id/step
+inflight := scope/intent/backup refs
+last := latest result/evidence ref
+next := one action | -
+block := open blocker refs
+close := outcome/limitation refs/resume
 ```
 
 ```text
@@ -176,11 +180,7 @@ add/change ⇒ INTAKE; REPLAN
 awaiting_user ∧ silence ⇒ remind once; checkpoint(awaiting_user);
                          independent work only
 persistent_silence ⇒ HANDOFF
-canonical MD (R,L,Q,E,S,H,D) ⇒ key:value / predicate / table (min tokens)
-record ⇒ 1 claim/row; retain scope, modality, conditions, exceptions, causality,
-         exact identifiers, units, thresholds, required refs
-F(narrative ∨ decorative headings ∨ repeated metadata ∨ empty optional fields)
-F(compression changing semantics); raw inputs(I) exempt
+managed MD ⇒ §6 schema; semantic fidelity > byte/token reduction
 F(fused claims ∨ redundant prose ∨ unusual punctuation in user replies)
 ```
 
@@ -244,18 +244,34 @@ unmet_criterion ⇒ ask(REPLAN vs explicit limitation); F(silent close/reopen)
 CLOSED ⇒ S.close := outcome + approved limitations refs + resume route; CHECKPOINT
 ```
 
-## 6. Canonical records
+## 6. Canonical records / serialization
 
 ```text
+ManagedMD := {A,R,Q,L,E,S,H,generated D}
+∀f∈ManagedMD: UTF-8/LF; schema in PB only; 1 record/line
+KV := key:value; split first colon; no delimiter padding
+PSV := field|field|...; split unescaped |
+escape literal \,|,LF,CR as \\,\|,\n,\r; decode once
+- := known none; ? := unknown; literal -/? ⇒ \-/\?
+suffix := ordered optional fields; omit absent trailing fields
+absent interior field ⇒ -; unresolved required field ⇒ ?
+optional KV absent ⇒ known none; unknown ⇒ explicit ?
+F(headings ∨ bullets ∨ table headers/separators ∨ code fences
+  ∨ prose ∨ formatting quotes ∨ repeated metadata ∨ blank optional rows)
+record := 1 independent claim/constraint/task; retain exact identifiers,
+          scope, modality, values/units, conditions, exceptions, causal links, refs
+A := bootstrap pointer only; preserve existing local instructions
+PB/static templates/raw I/unrelated docs ⇒ exempt; D native syntax iff necessary
+generated D row := id|constraint[|ref]
 INTAKE(new_input):
   preserve originals(I) same round, subject to Secret;
   image ⇒ inspect visual/text/implications;
   material image meaning ⇒ ask user interpretation/reason;
-  E := one claim/source filename + exact framing + contradictions/probe/results
+  E row := id|claim|source[|evidence@env]; preserve framing/contradictions/probes
   user analysis/opinion/feedback ⇒ preserve verbatim I; E/R as applicable
   F(repeated full excerpts)
 R := active requirements only
-R row := key: constraint [@source]
+R row := key:constraint[|source]
 key := stable semantic ID; one independent constraint/row
 hard := unprefixed; default := prefer.; leaning := lean.
 accept.<key> := success criterion; same rank semantics
@@ -263,13 +279,14 @@ rank := hard > default > leaning
 rank := actual user modality; never infer approval
 conflict ⇒ stronger rank wins; equal rank ⇒ ask
 correction ⇒ replace same key; preserve old value/date in G
-verbatim ⇒ I + @source; R retains exact identifiers/literals and semantics
-@source required for nontrivial evidence/long input/explicit verbatim criterion
+verbatim ⇒ I + source ref; R retains exact identifiers/literals and semantics
+source required for nontrivial evidence/long input/explicit verbatim criterion
 F(R headings by approval/status ∨ quotes for emphasis ∨ repeated scope ∨ rationale/history)
 changed R ⇒ preserve superseded in G; replace active row; REPLAN
 REPLAN: amend Q; identify affected accepted tasks/retests; confirm ordered Q
 
-L schema: scope | condition/cause | guard/fix/decision | reason/reopen | ref
+L row := id|scope|condition/cause|guard/fix/decision[|reason/reopen|ref]
+decision ⇒ reason/reopen required (rejected alternatives + why)
 promote := multi-attempt error ∨ corrected assumption ∨ detected/user loop
            ∨ architecture/design decision
 promote ⇒ standalone entry; decisions include rejected alternatives/why/reopen
@@ -279,8 +296,12 @@ weekly ∨ CHECKPOINT ∨ HANDOFF ⇒ promote pending durable lessons
 preferences ⇒ R only
 superseded L ⇒ preserve G; remove active entry
 
-Q schema: id | deps | scope | state | proof@env/user-check | next/block/ref | fix/retries
-Q.state ∈ {pending,running,verified,awaiting_user,blocked,failed,done}
+Q row := id|state|deps|scope|proof; suffix=next,block,ref,fix,retries
+state encoding: P=pending,R=running,V=verified,W=awaiting_user,B=blocked,F=failed,D=done
+deps := comma-separated stable IDs | -; proof := checks@env + user-check criterion
+ref := actual evidence/acceptance refs; fix := suspected cause + revised approach
+retries omitted ⇔ no previous retry; unknown count ⇒ ? (not 0)
+Q.state := decoded state
 Ready(t) := approved(t) ∧ ∀d∈deps(t): Done(d) ∧ ¬blocked(t)
 user_judged ⇒ predefine screenshot/dry-run/log/direct_review evidence
 Done(t) ∧ ¬live_ref(t) ⇒ preserve acceptance/proof(G); remove active row
@@ -336,7 +357,7 @@ F(agent invokes /compact)
 HandoffTrigger ⇒ HANDOFF
 HANDOFF:
   stop new tasks; reconcile; CHECKPOINT;
-  atomic_replace(H, snapshot(S.rev,reason,root,refs,reconnect));
+  atomic_replace(H, KV(S.rev,reason,required reconnect,transfer refs));
   verify actual S/base/refs; stop expansion; return short resume instruction
 auto_compaction_once ∧ ¬HandoffTrigger ⇒ stop; CHECKPOINT; START;
                                         resume last verified boundary
@@ -346,14 +367,16 @@ F(guessed token count as fact ∨ append(H) ∨ duplicate canonical records)
 large_feature_build ⇒ P(one chat/feature); small ⇒ single chat unless trigger
 ```
 
-```yaml
-# HANDOFF.md — replace on demand
-state_rev: <S.rev>
-reason: prepare-compact | degradation | feature | user | connection-lost | stalled
-root: <private root/opaque locator>
-resume: Read PLAYBOOK.md; execute START; follow LAST_STATE.next.
-refs: <active task/contract/spec/blocker IDs>
-reconnect: required | no
+```text
+H := KV singleton
+required: state_rev,reason
+optional: root,refs,reconnect
+state_rev := S.rev
+reason := prepare-compact | degradation | feature | user | connection-lost | stalled
+root := private root/opaque locator iff not discoverable from H location
+refs := live transfer-specific task/contract/spec/blocker IDs
+reconnect := 1 iff required; omitted ⇒ no
+resume := fixed RESUME rule (not serialized)
 ```
 
 ```text
