@@ -52,3 +52,24 @@ INTAKE(new_input):
   user analysis/opinion/feedback ⇒ preserve verbatim I; E/R as applicable
   F(repeated full excerpts)
 ```
+
+## Merge lessons
+
+```text
+MERGE_LESSONS(batch):
+  compare pending lessons with L + each other; include cross-scope analogues;
+  uncertain candidate coverage ⇒ widen read up to full L
+  choose by verified semantic relation (first applicable):
+    same/entailed ⇒ reuse existing mechanism; no new row
+    refinement/validated correction ⇒ update existing ID
+    shared invariant ⇒ merge N related rows into 1 mechanism + scoped exceptions
+    independent ∧ no valid update/merge ⇒ add 1 row
+    unresolved contradiction/coverage ⇒ record evidence(E); defer promotion
+  Gate(preserve valid semantics, authority, scope, exceptions, rationale, evidence);
+  no wider scope without proof; no policy/requirement changes by inference
+  retain surviving ID; retarget live refs; preserve superseded rows + provenance(G);
+  persist via CHECKPOINT transaction; no recursive promotion/checkpoint
+F(duplicate lessons ∨ concatenating unrelated claims ∨ forced generalization)
+F(new row while valid reuse/update/merge exists)
+one pass per new batch; no lesson-triggered product refactor outside authorized scope
+```

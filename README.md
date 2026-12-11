@@ -24,19 +24,19 @@ Prepare compact ⇒ CHECKPOINT; overwrite(HANDOFF.md); stop expansion
 
 | Comparison (UTF-8 bytes) | Original | Current | Reduction |
 |---|---:|---:|---:|
-| Always-loaded core | 40,262 | 17,561 | 56.4% |
-| Complete policy (core + modules) | 40,262 | 22,873 | 43.2% |
-| Operational Markdown¹ | 46,956 | 25,031 | 46.7% |
+| Always-loaded core | 40,262 | 17,589 | 56.3% |
+| Complete policy (core + modules) | 40,262 | 24,019 | 40.3% |
+| Operational Markdown¹ | 46,956 | 26,177 | 44.3% |
 
 ¹ Core, binding protocol modules, instructions template, checker guide, and installed bootstrap (current only). Original baseline: [initial mirror commit](https://github.com/boogy777-lgtm/workflow-playbook/commit/b5ca92240591d0675b74221cd6d15598df23744d). These are measured byte counts, not claimed tokenizer counts. Actual token savings depend on the model, tokenizer and task; removing historical rounds from startup avoids context growth with completed iterations. Human-facing documentation is excluded from the installed package and the comparison.
 
 ## Stable policy layout
 
-[PLAYBOOK.md](workflow/PLAYBOOK.md) is the router: read the core, then open the named binding file immediately before the matching operation. The always-loaded core is 17.7% smaller than the preceding monolithic policy (21,336 bytes).
+[PLAYBOOK.md](workflow/PLAYBOOK.md) is the router: read the core, then open the named binding file immediately before the matching operation. The always-loaded core is 17.6% smaller than the preceding monolithic policy (21,336 bytes).
 
 | Module | Read before |
 |---|---|
-| [Lifecycle](workflow/protocols/lifecycle.md) | Setup, alignment, planning, closing, intake, migration |
+| [Lifecycle](workflow/protocols/lifecycle.md) | Setup, alignment, planning, closing, intake, migration, lesson merge |
 | [Recovery](workflow/protocols/recovery.md) | Failure, retry, handoff, compaction, resume |
 | [Security](workflow/protocols/security.md) | Credentials, scanner setup, publication |
 
@@ -77,6 +77,10 @@ All generated workflow MD files use one grammar defined in `PLAYBOOK.md`: KV (ke
 | Scoped specs | PSV / required native syntax | `INV1\|pin ID unique per device` |
 
 Missing trailing optional fields are omitted; unknown is `?`, known absence is `-`. A format migration preserves live IDs, evidence, acceptance and retries rather than resetting project state.
+
+## Learned mechanisms
+
+`LEARNINGS.md` is a consolidated knowledge base, not an incident log. Each new lesson re-evaluates relevant existing lessons across scopes: reuse equivalent knowledge, refine an existing record, or consolidate related cases into a verified common mechanism with exceptions. Add a row only for an independent lesson that cannot be represented by an existing mechanism. Preserve evidence and superseded entries in history; do not generalize beyond the proof.
 
 ## Demand-loaded context
 

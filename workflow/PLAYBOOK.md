@@ -24,7 +24,7 @@ Read this core once. Before an event below, open the linked file relative to the
 
 | Event → action | Read before action |
 |---|---|
-| LOCATE, ALIGN, PLAN, CLOSE, INTAKE, MIGRATE, FORMAT_MIGRATE | [Lifecycle](protocols/lifecycle.md) |
+| LOCATE, ALIGN, PLAN, CLOSE, INTAKE, MIGRATE, FORMAT_MIGRATE, MERGE_LESSONS | [Lifecycle](protocols/lifecycle.md) |
 | FAIL, retry, interrupted/invalid checkpoint, HANDOFF, compaction, RESUME, session split | [Recovery](protocols/recovery.md) |
 | LOCATE, setup, credential, publish, CLOSE, scanner/rule/config/hit | [Security](protocols/security.md) |
 
@@ -142,7 +142,7 @@ phase ∈ {LOCATE, ALIGN, PLAN, BUILD, CLOSE, CLOSED}
 status ∈ {ready, running, verified, awaiting_user, blocked, failed, closed}
 base := fingerprint(relevant project + canonical files; exclude S,H,volatile)
 CHECKPOINT:
-  reconcile; promote durable lessons; persist Q,R,L,E,D deltas;
+  reconcile; pending durable lessons ⇒ MERGE_LESSONS; persist Q,R,L,E,D deltas;
   preserve history(G); compute base; update actual phase/status/cursor/next/block;
   inflight:=unresolved intent or -; atomic_replace(S,rev+1)
 before product/canonical mutation ⇒ atomic_replace(S,rev+1, running,inflight)
@@ -220,7 +220,7 @@ Finish ⇒ CHECKPOINT; report; STOP
 ¬authorized_ready_work ∧ blocked ⇒ CHECKPOINT; report blockers; STOP
 F(unrequested refactor/polish ∨ self-generated optimization loop)
 policy change ⇒ explicit approval; F(reopen settled policy solely for compression)
-F(fused claims ∨ redundant prose ∨ unusual punctuation in user replies)
+F(fusing independent claims ∨ redundant prose ∨ unusual punctuation in user replies)
 ```
 
 ## Security gates
@@ -295,12 +295,12 @@ L row := id|scope|condition/cause|guard/fix/decision[|reason/reopen|ref]
 scope := verified tags; legacy/free-text scope ⇒ * until verified
 promote := multi-attempt error ∨ corrected assumption ∨ detected/user loop
            ∨ architecture/design decision
-promote ⇒ standalone entry; decision ⇒ reason/reopen + rejected alternatives/why
+decision ⇒ reason/reopen + rejected alternatives/why
 before changed design ⇒ read applicable L
 reopen decision ⇒ Gate(new evidence)
-weekly ∨ CHECKPOINT ∨ HANDOFF ⇒ promote pending durable lessons
+(weekly ∨ CHECKPOINT ∨ HANDOFF) ∧ pending lessons ⇒ MERGE_LESSONS
 preferences ⇒ R only
-superseded L ⇒ preserve G; remove active entry
+L := current distinct mechanisms; F(append-only lessons)
 
 Q row := id|state|deps|scope|proof; suffix=next,block,ref,fix,retries
 Q.scope := [tags::]task; absent/invalid tags ⇒ *
