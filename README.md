@@ -24,10 +24,25 @@ Prepare compact ⇒ CHECKPOINT; overwrite(HANDOFF.md); stop expansion
 
 | Comparison (UTF-8 bytes) | Original | Current | Reduction |
 |---|---:|---:|---:|
-| Canonical playbook | 40,262 | 21,336 | 47.0% |
-| Operational Markdown¹ | 46,956 | 23,494 | 50.0% |
+| Always-loaded core | 40,262 | 17,561 | 56.4% |
+| Complete policy (core + modules) | 40,262 | 22,873 | 43.2% |
+| Operational Markdown¹ | 46,956 | 25,031 | 46.7% |
 
-¹ Playbook, instructions template, checker guide, and installed bootstrap (current only). Original baseline: [initial mirror commit](https://github.com/boogy777-lgtm/workflow-playbook/commit/b5ca92240591d0675b74221cd6d15598df23744d). These are measured byte counts, not claimed tokenizer counts. Actual token savings depend on the model, tokenizer and task; removing historical rounds from startup avoids context growth with completed iterations. Human-facing documentation is excluded from the installed package and the comparison.
+¹ Core, binding protocol modules, instructions template, checker guide, and installed bootstrap (current only). Original baseline: [initial mirror commit](https://github.com/boogy777-lgtm/workflow-playbook/commit/b5ca92240591d0675b74221cd6d15598df23744d). These are measured byte counts, not claimed tokenizer counts. Actual token savings depend on the model, tokenizer and task; removing historical rounds from startup avoids context growth with completed iterations. Human-facing documentation is excluded from the installed package and the comparison.
+
+## Stable policy layout
+
+[PLAYBOOK.md](workflow/PLAYBOOK.md) is the router: read the core, then open the named binding file immediately before the matching operation. The always-loaded core is 17.7% smaller than the preceding monolithic policy (21,336 bytes).
+
+| Module | Read before |
+|---|---|
+| [Lifecycle](workflow/protocols/lifecycle.md) | Setup, alignment, planning, closing, intake, migration |
+| [Recovery](workflow/protocols/recovery.md) | Failure, retry, handoff, compaction, resume |
+| [Security](workflow/protocols/security.md) | Credentials, scanner setup, publication |
+
+Read all matching modules, not every module at startup. Normal BUILD keeps the core and task-specific records; a failure loads Recovery, and publication loads Security. Missing modules block the affected action. The core retains closure, backup, scope and security invariants, record schemas and the state machine. No executable router or new dependency is required.
+
+**Stop rule:** deliver the agreed scope, checkpoint and stop. No unsolicited policy polishing or optimization loops.
 
 ## Requirement records
 
@@ -94,6 +109,7 @@ From a source checkout, export exactly the operational files at a single commit:
 ```sh
 git archive --format=zip --output=workflow.zip HEAD:workflow \
   AGENTS.md PLAYBOOK.md instructions-template.md \
+  protocols/lifecycle.md protocols/recovery.md protocols/security.md \
   .env.example .gitignore .gitattributes \
   checks/README.md checks/betterleaks-extra.toml \
   checks/run-secret-check.ps1 checks/run-secret-check.sh

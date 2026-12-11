@@ -18,6 +18,23 @@ Authority: approved contract > default > leaning > inference
 Conflict(binding, binding) ⇒ ask; pause affected work
 ```
 
+## Routing
+
+Read this core once. Before an event below, open the linked file relative to the project root and apply it. Load all matching modules; never preload unrelated ones. Core + modules = one binding policy.
+
+| Event → action | Read before action |
+|---|---|
+| LOCATE, ALIGN, PLAN, CLOSE, INTAKE, MIGRATE, FORMAT_MIGRATE | [Lifecycle](protocols/lifecycle.md) |
+| FAIL, retry, interrupted/invalid checkpoint, HANDOFF, compaction, RESUME, session split | [Recovery](protocols/recovery.md) |
+| LOCATE, setup, credential, publish, CLOSE, scanner/rule/config/hit | [Security](protocols/security.md) |
+
+```text
+LOAD(m) := read actual file; apply before action
+reuse(m) ⇔ available in current context ∧ unchanged revision
+missing/unreadable/conflicting module ⇒ block affected action; resolve
+F(invent missing protocol)
+```
+
 ## 1. Memory / ownership
 
 | Symbol | Path | Authority | Load |
@@ -44,31 +61,31 @@ Conflict(binding, binding) ⇒ ask; pause affected work
 F(v2/final copies ∨ active append-only round/session logs)
 obsolete ∧ ¬live_ref ⇒ preserve(G); remove_from_hot_context
 D needed ⇔ durable structure ∧ ¬covered(R,L)
-D route := R spec.<id> row; READSET (§1)
+D route := R spec.<id> row; READSET
 A := "Read PLAYBOOK.md; execute START."
 host_alt_bootstrap ⇒ same A
 skill/project/system hook := optional accelerator
 START:
   locate root; read PB; read S if present; resolve recorded workflow source;
-  known newer workflow ⇒ SYNC; reread PB;
+  known newer workflow ⇒ SYNC; reread PB; invalidate module cache;
   legacy state ∧ ¬migrated ⇒ MIGRATE;
   legacy managed format ⇒ FORMAT_MIGRATE;
-  reconcile(actual_files, S); READSET(phase,cursor)
+  reconcile(actual_files, S); dispatch phase/event; READSET(phase,cursor)
 missing(S) ∨ stale(S) ⇒ reconstruct(actual evidence, user); unknown=?
 F(resume_from_chat_only)
 unclear_intent ⇒ ask once; user continues ⇒ apply PB
-SYNC := approved workflow update from source; tracked runtime allowlist only;
+SYNC := approved workflow update from source; source AGENTS.md InstallSet only;
         merge existing A/ignore/attributes; preserve project state/private rules;
         preserve approved amendments; record source revision; CHECKPOINT
 sync conflict ∨ known_stale(PB) ⇒ block; resolve with user
-F(import(source README/docs/.git/other repository files))
+F(import outside source InstallSet)
 approved_policy_change ⇒ update PB; checkpoint same round
 ```
 
 ### Context routing
 
 ```text
-Hot := PB + S + READSET; A already loaded
+Hot := PB + S + loaded event modules + READSET; A already loaded
 Tags(x) := verified @tag[,tag] | * (unscoped/unknown/crosscutting)
 tag := slash-separated stable scope IDs; prefix match on segment boundary
 Touch(a,b) := a=* ∨ b=* ∨ a=b ∨ ancestor(a,b) ∨ ancestor(b,a)
@@ -81,8 +98,7 @@ READSET(phase,t):
   Q full graph projection only when scheduling/validating graph; otherwise Q(t);
   load registered D + applicable local policies; missing spec registration ⇒ discover/repair before narrowing;
   return only selected records/locator, not full source/unused payload
-full_scan(tool) ≠ full_load(LLM)
-selection receipt := file fingerprints + scope + counts + unresolved refs; transient
+full_scan(tool) ≠ full_load(LLM); transient receipt := fingerprints,scope,counts,unresolved refs
 Q graph := project(id,state,deps); validate unique IDs/acyclic/resolvable deps
 Q(t) := full row(t) + dependency proof/acceptance refs + live blockers
 route incomplete ∨ parse error ∨ truncated result ⇒ full affected read; reconcile
@@ -91,7 +107,7 @@ reuse selected records iff same session ∧ same file fingerprint ∧ same scope
 changed scope/base/file ∨ compaction ⇒ invalidate affected selection
 hash/compare outside LLM; no file dump for fingerprint
 no host-side filtering ⇒ full applicable files; report limitation
-F(extra persistent context index ∨ duplicated authoritative records)
+F(extra persistent index ∨ duplicated authority)
 ```
 
 | Phase/event | Additional read set |
@@ -103,26 +119,6 @@ F(extra persistent context index ∨ duplicated authoritative records)
 | CLOSE | All active R/accept criteria, complete Q graph, required evidence/limitations |
 | HANDOFF/resume | S,H if applicable; live cursor/deps/blockers/unsaved refs; normal phase route |
 | Recovery/migration/audit | Full affected canonical records + necessary cold refs |
-
-## Migration
-
-```text
-legacy state := exists(MILESTONES.md)
-MIGRATE:
-  read legacy records once; preserve complete history(G);
-  reconcile actual state, acceptance, open dependencies, retries;
-  promote live R,L,E,D,Q; initialize S from evidence;
-  preserve monotonic round; record migration receipt; CHECKPOINT;
-  update bootstrap/host instructions; exclude MILESTONES from START
-migrated := verified migration receipt
-F(permanent deletion without approval ∨ guessing missing state)
-FORMAT_MIGRATE:
-  decode prior schema; preserve G; map live records to current schema;
-  verify semantic equivalence, IDs/refs, acceptance, evidence, retries;
-  ambiguous/missing field ⇒ ?; block affected transition; resolve;
-  atomic replace managed records; CHECKPOINT; stale H ⇒ regenerate on demand
-F(rewrite raw inputs ∨ unrelated/user-authored docs)
-```
 
 ## 2. State
 
@@ -154,7 +150,7 @@ new round ⇒ round+1; unique backup suffix
 after success/failure/stall ∨ before next task/handoff/end ⇒ CHECKPOINT
 ephemeral(storage) ⇒ copy whole project to approved durable target each round;
                      verify persistence ∧ private-data isolation
-inflight≠- ∨ base mismatch ⇒ inspect actual files/tests; reconcile/restore;
+inflight≠- ∨ base mismatch ⇒ LOAD(recovery); inspect actual files/tests; reconcile/restore;
                             recover last verified boundary
 F(blind replay ∨ inferred success ∨ false saved-state claim)
 atomic_replace unavailable ⇒ verified recoverable write or explicit unsaved blocker
@@ -218,11 +214,16 @@ add/change ⇒ INTAKE; REPLAN
 awaiting_user ∧ silence ⇒ remind once; checkpoint(awaiting_user);
                          independent work only
 persistent_silence ⇒ HANDOFF
-managed MD ⇒ §6 schema; semantic fidelity > byte/token reduction
+managed MD ⇒ canonical schema; semantic fidelity > compression
+Finish := requested scope delivered ∧ required gates satisfied
+Finish ⇒ CHECKPOINT; report; STOP
+¬authorized_ready_work ∧ blocked ⇒ CHECKPOINT; report blockers; STOP
+F(unrequested refactor/polish ∨ self-generated optimization loop)
+policy change ⇒ explicit approval; F(reopen settled policy solely for compression)
 F(fused claims ∨ redundant prose ∨ unusual punctuation in user replies)
 ```
 
-## 4. Security
+## Security gates
 
 ```text
 Secret := credential/key/token ∨ identifying host/domain/IP/account
@@ -231,9 +232,7 @@ ordinary author/contact fields ⇒ P(nonsecret use)
 F(secret in chat/log/code/tracked/public data)
 before outgoing write/commit ⇒ review(payload)
 credential ⇒ one untracked root V; NAME=value; mode0600/equiv ACL
-setup ⇒ copy .env.example → V; verify .gitignore from first commit
-need_credential ⇒ ensure V; user enters value locally; ask NAME only
-command ⇒ load privately; scripts/docs/output → NAME only
+credential ⇒ private load; scripts/docs/output → NAME only
 F(print(V) ∨ request_secret_in_chat)
 other secret ⇒ private access-controlled path; opaque public refs
 
@@ -246,40 +245,14 @@ Wrapper ∈ {checks/run-secret-check.ps1, checks/run-secret-check.sh}
 C coverage unproven ⇒ repair/use verified equivalent; no bypass
 C missing/failing ⇒ block
 T pass ⇏ C pass; C pass ⇏ T pass
-rules := builtins + C/betterleaks-extra.toml + private C/scan-private.toml
-private identifier ⇒ narrow private rule; ignored/private config
-rule/config/merge change ⇒ scratch known-positive test; ¬hit ⇒ fix
-key=value gaps ⇒ [ \t]* or [ \t]+; F(\s gaps)
-scanner missing ⇒ install stable
-scanner outdated ⇒ update stable
-offline ∧ installed ⇒ warn; scan installed
-offline ∧ missing ⇒ block
-F(commit scanner binary)
-hit ⇒ redact; review; rotate exposed credentials;
-      authorized remove(file,affected_history); rescan
 ```
 
-## 5. Phases
-
-| State | Obligations | Transition guard → state |
-|---|---|---|
-| LOCATE | Ask location + proposed default; dedicated folder → ask root/subfolder; verify storage or record assumption; create A/PB + S + V/ignore + C; initialize Q,R,L,E,I,T,B,X | approved root ∧ durable route ∧ bootstrap → ALIGN |
-| ALIGN | read-only product recon; INTAKE; research; target toolchain probes; ask ≈5 questions/batch; restate goal/constraints/criteria | user confirms R → PLAN |
-| PLAN | split Q; define deps/scope/proof@target/user-check; backlog; order deps > risk reduction > easy/low-invasion; minimal end-to-end MVP first | ordered Q approved → BUILD |
-| BUILD | STEP | all required Done → CLOSE; changed R → PLAN |
-| CLOSE | X categories/sizes → user approval → approved delete; full T+C; compare every criterion | checks green ∧ criteria satisfied/approved limitations ∧ final acceptance → CLOSED |
+## Phase dispatch
 
 ```text
-approved_root≠1 ⇒ F(create/write new root)
-storage unverified ⇒ ask ∨ record assumption
-named_project absent ⇒ suggest once + give instructions-template.md
-project/Instructions creation := user action; decline/unavailable ⇒ proceed
-target_probe := node --version; python --version; git --version; applicable tools
-probe target, not merely assistant workspace; record E
-dependency_gap ⇒ ask(install vs alternate verification) before plan
-small_project ⇒ MVP=project; F(invented stages)
-unmet_criterion ⇒ ask(REPLAN vs explicit limitation); F(silent close/reopen)
-CLOSED ⇒ S.close := outcome + approved limitations refs + resume route; CHECKPOINT
+phase ∈ {LOCATE,ALIGN,PLAN,CLOSE} ⇒ LOAD(lifecycle); apply phase row
+phase=BUILD ⇒ STEP; all required Done ⇒ CLOSE; changed R ⇒ PLAN
+phase=CLOSED ⇒ STOP unless authorized new scope
 ```
 
 ## 6. Canonical records / serialization
@@ -299,38 +272,30 @@ F(headings ∨ bullets ∨ table headers/separators ∨ code fences
 record := 1 independent claim/constraint/task; retain exact identifiers,
           scope, modality, values/units, conditions, exceptions, causal links, refs
 A := bootstrap pointer only; preserve existing local instructions
-PB/static templates/raw I/unrelated docs ⇒ exempt; D native syntax iff necessary
+PB/binding modules/static templates/raw I/unrelated docs ⇒ exempt; D native syntax iff necessary
 generated D row := id|constraint[|ref]
-INTAKE(new_input):
-  preserve originals(I) same round, subject to Secret;
-  image ⇒ inspect visual/text/implications;
-  material image meaning ⇒ ask user interpretation/reason;
-  E row := id|claim|source[|evidence@env|tags]; preserve framing/contradictions/probes
-  user analysis/opinion/feedback ⇒ preserve verbatim I; E/R as applicable
-  F(repeated full excerpts)
+E row := id|claim|source[|evidence@env|tags]
 R := active requirements only
 R row := key:constraint[|source|tags]
 spec.<id>:relative-path[|source|tags] := D route; register all governed specs
 existing spec.* key conflict ⇒ resolve before using reserved namespace
-key := stable semantic ID; one independent constraint/row
+key := stable semantic ID
 hard := unprefixed; default := prefer.; leaning := lean.
 accept.<key> := success criterion; same rank semantics
-rank := hard > default > leaning
 rank := actual user modality; never infer approval
 conflict ⇒ stronger rank wins; equal rank ⇒ ask
 correction ⇒ replace same key; preserve old value/date in G
 verbatim ⇒ I + source ref; R retains exact identifiers/literals and semantics
 source required for nontrivial evidence/long input/explicit verbatim criterion
-F(R headings by approval/status ∨ quotes for emphasis ∨ repeated scope ∨ rationale/history)
+F(approval/status headings ∨ rationale/history in R)
 changed R ⇒ preserve superseded in G; replace active row; REPLAN
 REPLAN: amend Q; identify affected accepted tasks/retests; confirm ordered Q
 
 L row := id|scope|condition/cause|guard/fix/decision[|reason/reopen|ref]
 scope := verified tags; legacy/free-text scope ⇒ * until verified
-decision ⇒ reason/reopen required (rejected alternatives + why)
 promote := multi-attempt error ∨ corrected assumption ∨ detected/user loop
            ∨ architecture/design decision
-promote ⇒ standalone entry; decisions include rejected alternatives/why/reopen
+promote ⇒ standalone entry; decision ⇒ reason/reopen + rejected alternatives/why
 before changed design ⇒ read applicable L
 reopen decision ⇒ Gate(new evidence)
 weekly ∨ CHECKPOINT ∨ HANDOFF ⇒ promote pending durable lessons
@@ -362,7 +327,7 @@ STEP(t):
   surgical_edit(t); new_behavior ⇒ add/update T;
   applicable syntax/build/regression checks; publish_step ⇒ C first;
   record each result@machine/OS/runtime + proof_ref
-  failed/unavailable_required_check ⇒ FAIL(t)
+  failed/unavailable_required_check ⇒ FAIL(t) (load recovery)
   TechOK(t) ⇒ verified; checkpoint(awaiting_user); request Accept(t)
   Done(t)=1 ⇒ Q.state:=done; CHECKPOINT
 config/path-heavy edit ⇒ literal replace + assert count ∨ full rewrite
@@ -372,17 +337,6 @@ target_untested ⇒ label everywhere including headline
 TechOK(t)≠1 ⇒ F(request acceptance)
 Done(dependency)≠1 ⇒ F(start dependent task)
 
-FAIL(t,fix):
-  Q.state:=blocked/failed
-  corruption ⇒ restore(B)
-  logic_failure ⇒ surgical revert
-  preserve error/attempt evidence same day; CHECKPOINT
-  diagnose(error,reproduce,delta); research prior fixes
-RetryOK(fix) := retries(fix)<2 ∧ suspected_cause_recorded
-                ∧ revised_approach_addresses_cause ∧ ¬HandoffTrigger
-RetryOK=1 ⇒ persist retries+1 BEFORE attempt; retry
-RetryOK≠1 ⇒ stop; escalate cause/evidence/options (HANDOFF if triggered)
-F(reset retries on new session ∨ relabel same fix to evade limit)
 T contract:
   one executable/behavior; exit0=pass; nonzero=fail
   fail output := file, expected, actual, repro_command
@@ -390,7 +344,7 @@ T contract:
   runnable by user without assistant
 ```
 
-## 8. Handoff / compact
+## Handoff guards
 
 ```text
 HandoffTrigger := request_handoff ∨ request_prepare_compact
@@ -398,17 +352,10 @@ HandoffTrigger := request_handoff ∨ request_prepare_compact
  ∨ same_mistake_twice ∨ contradiction_with_saved_state ∨ repeated_turns
  ∨ repeated_compaction ∨ device_connection_lost ∨ persistent_silence
 F(agent invokes /compact)
-HandoffTrigger ⇒ HANDOFF
-HANDOFF:
-  stop new tasks; reconcile; CHECKPOINT;
-  atomic_replace(H, KV(S.rev,reason,required reconnect,transfer refs));
-  verify actual S/base/refs; stop expansion; return short resume instruction
-auto_compaction_once ∧ ¬HandoffTrigger ⇒ stop; CHECKPOINT; START;
-                                        resume last verified boundary
-context_near_limit ⇒ HANDOFF before host compaction when observable
-P(user/host compaction after handoff)
-F(guessed token count as fact ∨ append(H) ∨ duplicate canonical records)
-large_feature_build ⇒ P(one chat/feature); small ⇒ single chat unless trigger
+HandoffTrigger ⇒ HANDOFF (load recovery)
+ValidH := exists(H) ∧ H.state_rev=S.rev ∧ actual_base=S.base ∧ refs_valid
+RESUME ⇒ START; ValidH≠1 ⇒ ignore H; current S authoritative
+next checkpoint ⇒ rev+1 ⇒ old H invalid
 ```
 
 ```text
@@ -421,17 +368,4 @@ root := private root/opaque locator iff not discoverable from H location
 refs := live transfer-specific task/contract/spec/blocker IDs
 reconnect := 1 iff required; omitted ⇒ no
 resume := fixed RESUME rule (not serialized)
-```
-
-```text
-ValidH := exists(H) ∧ H.state_rev=S.rev ∧ actual_base=S.base ∧ refs_valid
-RESUME ⇒ START; ValidH≠1 ⇒ ignore H; current S authoritative
-next checkpoint ⇒ rev+1 ⇒ old H invalid
-new HANDOFF ⇒ regenerate from canonical files, not old H
-transfer constraint ⇒ persist in authority before H
-connection_lost ⇒ stop retries; reconnect before work
-file_access/write unavailable ⇒ F(claim_saved);
-  output paste-ready fallback(root,last_verified_rev/cursor/refs,unsaved,unknown,reconnect)
-access restored ⇒ reconcile; HANDOFF if still needed
-F(ask user to repeat already recorded facts)
 ```

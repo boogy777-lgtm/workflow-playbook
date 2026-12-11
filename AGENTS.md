@@ -7,6 +7,9 @@ InstallSet := {
   AGENTS.md
   PLAYBOOK.md
   instructions-template.md
+  protocols/lifecycle.md
+  protocols/recovery.md
+  protocols/security.md
   .env.example
   .gitignore
   .gitattributes
@@ -27,5 +30,6 @@ conflict ⇒ ask; pause affected writes
 F(copy source README/docs/.git/root metadata/unknown files)
 F(copy .env/scan-private.toml/LAST_STATE/HANDOFF/todo from source)
 F(overwrite existing project memory or secret values)
-repo_maintenance ⇒ modify authorized source scope only
+repo_maintenance ⇒ modify authorized source scope only; STOP at requested scope
+F(unsolicited optimization)
 ```
