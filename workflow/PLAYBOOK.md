@@ -44,7 +44,7 @@ Conflict(binding, binding) ⇒ ask; pause affected work
 F(v2/final copies ∨ active append-only round/session logs)
 obsolete ∧ ¬live_ref ⇒ preserve(G); remove_from_hot_context
 D needed ⇔ durable structure ∧ ¬covered(R,L)
-large(R∨L∨E∨D) ⇒ scope/index; load relevant partition only
+D route := R spec.<id> row; READSET (§1)
 A := "Read PLAYBOOK.md; execute START."
 host_alt_bootstrap ⇒ same A
 skill/project/system hook := optional accelerator
@@ -53,8 +53,7 @@ START:
   known newer workflow ⇒ SYNC; reread PB;
   legacy state ∧ ¬migrated ⇒ MIGRATE;
   legacy managed format ⇒ FORMAT_MIGRATE;
-  reconcile(actual_files, S); load Q cursor/open dependencies;
-  load R,L,E,D by scope/index
+  reconcile(actual_files, S); READSET(phase,cursor)
 missing(S) ∨ stale(S) ⇒ reconstruct(actual evidence, user); unknown=?
 F(resume_from_chat_only)
 unclear_intent ⇒ ask once; user continues ⇒ apply PB
@@ -65,6 +64,45 @@ sync conflict ∨ known_stale(PB) ⇒ block; resolve with user
 F(import(source README/docs/.git/other repository files))
 approved_policy_change ⇒ update PB; checkpoint same round
 ```
+
+### Context routing
+
+```text
+Hot := PB + S + READSET; A already loaded
+Tags(x) := verified @tag[,tag] | * (unscoped/unknown/crosscutting)
+tag := slash-separated stable scope IDs; prefix match on segment boundary
+Touch(a,b) := a=* ∨ b=* ∨ a=b ∨ ancestor(a,b) ∨ ancestor(b,a)
+Match(x,t) := ∃a∈Tags(x),b∈Tags(t):Touch(a,b)
+Tags(t) := union(affected paths/contracts/interfaces, dependency scopes)
+unproved classification ⇒ *; F(exclude by keyword similarity alone)
+READSET(phase,t):
+  inspect canonical files via host tools; validate schemas/IDs/refs;
+  select per route; include global/unknown + matching records + transitive refs;
+  Q full graph projection only when scheduling/validating graph; otherwise Q(t);
+  load registered D + applicable local policies; missing spec registration ⇒ discover/repair before narrowing;
+  return only selected records/locator, not full source/unused payload
+full_scan(tool) ≠ full_load(LLM)
+selection receipt := file fingerprints + scope + counts + unresolved refs; transient
+Q graph := project(id,state,deps); validate unique IDs/acyclic/resolvable deps
+Q(t) := full row(t) + dependency proof/acceptance refs + live blockers
+route incomplete ∨ parse error ∨ truncated result ⇒ full affected read; reconcile
+F(execute with unresolved required rule/ref)
+reuse selected records iff same session ∧ same file fingerprint ∧ same scope
+changed scope/base/file ∨ compaction ⇒ invalidate affected selection
+hash/compare outside LLM; no file dump for fingerprint
+no host-side filtering ⇒ full applicable files; report limitation
+F(extra persistent context index ∨ duplicated authoritative records)
+```
+
+| Phase/event | Additional read set |
+|---|---|
+| LOCATE | Existing root/bootstrap/state only if present |
+| ALIGN | Current R + applicable E/I,D,L + target probe refs |
+| PLAN | Complete Q graph; ready/backlog scope, applicable R,L,D,E |
+| BUILD | Q(t); matching R,L,E; registered D; referenced proof; applicable T/C |
+| CLOSE | All active R/accept criteria, complete Q graph, required evidence/limitations |
+| HANDOFF/resume | S,H if applicable; live cursor/deps/blockers/unsaved refs; normal phase route |
+| Recovery/migration/audit | Full affected canonical records + necessary cold refs |
 
 ## Migration
 
@@ -267,11 +305,13 @@ INTAKE(new_input):
   preserve originals(I) same round, subject to Secret;
   image ⇒ inspect visual/text/implications;
   material image meaning ⇒ ask user interpretation/reason;
-  E row := id|claim|source[|evidence@env]; preserve framing/contradictions/probes
+  E row := id|claim|source[|evidence@env|tags]; preserve framing/contradictions/probes
   user analysis/opinion/feedback ⇒ preserve verbatim I; E/R as applicable
   F(repeated full excerpts)
 R := active requirements only
-R row := key:constraint[|source]
+R row := key:constraint[|source|tags]
+spec.<id>:relative-path[|source|tags] := D route; register all governed specs
+existing spec.* key conflict ⇒ resolve before using reserved namespace
 key := stable semantic ID; one independent constraint/row
 hard := unprefixed; default := prefer.; leaning := lean.
 accept.<key> := success criterion; same rank semantics
@@ -286,6 +326,7 @@ changed R ⇒ preserve superseded in G; replace active row; REPLAN
 REPLAN: amend Q; identify affected accepted tasks/retests; confirm ordered Q
 
 L row := id|scope|condition/cause|guard/fix/decision[|reason/reopen|ref]
+scope := verified tags; legacy/free-text scope ⇒ * until verified
 decision ⇒ reason/reopen required (rejected alternatives + why)
 promote := multi-attempt error ∨ corrected assumption ∨ detected/user loop
            ∨ architecture/design decision
@@ -297,6 +338,9 @@ preferences ⇒ R only
 superseded L ⇒ preserve G; remove active entry
 
 Q row := id|state|deps|scope|proof; suffix=next,block,ref,fix,retries
+Q.scope := [tags::]task; absent/invalid tags ⇒ *
+R/E tags omitted ⇒ *; old rows remain valid
+scope tags only if verified ∧ useful for repeated selection
 state encoding: P=pending,R=running,V=verified,W=awaiting_user,B=blocked,F=failed,D=done
 deps := comma-separated stable IDs | -; proof := checks@env + user-check criterion
 ref := actual evidence/acceptance refs; fix := suspected cause + revised approach
@@ -313,7 +357,7 @@ F(drop pending acceptance ∨ retry counter ∨ blocker)
 
 ```text
 STEP(t):
-  Gate(phase=BUILD ∧ Ready(t)); read scoped R,L,D,S;
+  Gate(phase=BUILD ∧ Ready(t)); READSET(BUILD,t);
   confirm scope/base/proof; backup; persist inflight;
   surgical_edit(t); new_behavior ⇒ add/update T;
   applicable syntax/build/regression checks; publish_step ⇒ C first;

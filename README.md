@@ -24,8 +24,8 @@ Prepare compact ⇒ CHECKPOINT; overwrite(HANDOFF.md); stop expansion
 
 | Comparison (UTF-8 bytes) | Original | Current | Reduction |
 |---|---:|---:|---:|
-| Canonical playbook | 40,262 | 18,756 | 53.4% |
-| Operational Markdown¹ | 46,956 | 20,914 | 55.5% |
+| Canonical playbook | 40,262 | 21,336 | 47.0% |
+| Operational Markdown¹ | 46,956 | 23,494 | 50.0% |
 
 ¹ Playbook, instructions template, checker guide, and installed bootstrap (current only). Original baseline: [initial mirror commit](https://github.com/boogy777-lgtm/workflow-playbook/commit/b5ca92240591d0675b74221cd6d15598df23744d). These are measured byte counts, not claimed tokenizer counts. Actual token savings depend on the model, tokenizer and task; removing historical rounds from startup avoids context growth with completed iterations. Human-facing documentation is excluded from the installed package and the comparison.
 
@@ -62,6 +62,19 @@ All generated workflow MD files use one grammar defined in `PLAYBOOK.md`: KV (ke
 | Scoped specs | PSV / required native syntax | `INV1\|pin ID unique per device` |
 
 Missing trailing optional fields are omitted; unknown is `?`, known absence is `-`. A format migration preserves live IDs, evidence, acceptance and retries rather than resetting project state.
+
+## Demand-loaded context
+
+The parent policy defines phase-specific read sets. A host-side filter scans the canonical records but returns only the selected lines to the LLM. Requirements with verified scope tags, such as `@parts/import`, are matched against affected task scopes and transitive references. Global or unknown-scope constraints are always retained; ambiguous routing, malformed records or missing references require a wider read before execution.
+
+```text
+safety:PE continuity
+parts.format:JSON|-|@parts
+macros.format:JSON|-|@macros
+1|P|-|@parts::Generate parts|coverage=100%
+```
+
+For task 1, the selected requirements include `safety` and `parts.format`. The unrelated macro constraint is excluded only when the affected scope has been verified. The selector can use host file/shell tooling; no mandatory new runtime dependency or persistent index is installed. Hosts without selective output must read the full applicable records. Closing and recovery widen the read set as required.
 
 ## Install only the workflow
 
