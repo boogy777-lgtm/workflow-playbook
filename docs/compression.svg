@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="238" viewBox="0 0 780 238" role="img" aria-labelledby="title desc">
+<title id="title">Formal playbook size reduction</title>
+<desc id="desc">Original policy 40,262 UTF-8 bytes; formal policy 16,744 bytes; 58.4 percent smaller. Byte counts, not tokenizer counts.</desc>
+<rect width="780" height="238" rx="14" fill="#f8fafc"/>
+<text x="26" y="34" fill="#475569" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="start">STATIC POLICY / UTF-8 SIZE</text>
+<text x="26" y="66" fill="#0f766e" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="26" font-weight="700" text-anchor="start">−58.4%</text>
+<text x="26" y="99" fill="#475569" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" text-anchor="start">Original</text><text x="754" y="99" fill="#243347" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="600" text-anchor="end">40,262 bytes</text>
+<rect x="26" y="108" width="600" height="15" rx="4" fill="#94a3b8"/>
+<text x="26" y="150" fill="#475569" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="600" text-anchor="start">Formal workflow</text><text x="754" y="150" fill="#243347" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="14" font-weight="600" text-anchor="end">16,744 bytes</text>
+<rect x="26" y="159" width="600" height="15" rx="4" fill="#e2e8f0"/>
+<rect x="26" y="159" width="250" height="15" rx="4" fill="#0f766e"/>
+<text x="26" y="210" fill="#475569" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="400" text-anchor="start">Byte reduction; token counts vary by model/tokenizer and have not been measured.</text>
+</svg>

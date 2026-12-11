@@ -49,15 +49,34 @@ A := "Read PLAYBOOK.md; execute START."
 host_alt_bootstrap ⇒ same A
 skill/project/system hook := optional accelerator
 START:
-  locate root; read PB; sync if sourced from Git;
-  read S; reconcile(actual_files, S); load Q cursor/open dependencies;
+  locate root; read PB; read S if present; resolve recorded workflow source;
+  known newer workflow ⇒ SYNC; reread PB;
+  legacy state ∧ ¬migrated ⇒ MIGRATE;
+  reconcile(actual_files, S); load Q cursor/open dependencies;
   load R,L,E,D by scope/index
 missing(S) ∨ stale(S) ⇒ reconstruct(actual evidence, user); unknown=?
 F(resume_from_chat_only)
 unclear_intent ⇒ ask once; user continues ⇒ apply PB
-upstream newer ⇒ sync PB + bundled C; preserve approved amendments
+SYNC := approved workflow update from source; tracked runtime allowlist only;
+        merge existing A/ignore/attributes; preserve project state/private rules;
+        preserve approved amendments; record source revision; CHECKPOINT
 sync conflict ∨ known_stale(PB) ⇒ block; resolve with user
+F(import(source README/docs/.git/other repository files))
 approved_policy_change ⇒ update PB; checkpoint same round
+```
+
+## Migration
+
+```text
+legacy state := exists(MILESTONES.md)
+MIGRATE:
+  read legacy records once; preserve complete history(G);
+  reconcile actual state, acceptance, open dependencies, retries;
+  promote live R,L,E,D,Q; initialize S from evidence;
+  preserve monotonic round; record migration receipt; CHECKPOINT;
+  update bootstrap/host instructions; exclude MILESTONES from START
+migrated := verified migration receipt
+F(permanent deletion without approval ∨ guessing missing state)
 ```
 
 ## 2. State
@@ -69,6 +88,7 @@ round: 0
 phase: LOCATE
 status: ready
 root: <approved private locator>
+source: <workflow repo/ref + installed commit | local | ?>
 storage: durable | ephemeral+durable-target | unknown
 cursor: <task-id/step | ->
 base: <fingerprint | ?>
