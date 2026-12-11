@@ -176,7 +176,11 @@ add/change ⇒ INTAKE; REPLAN
 awaiting_user ∧ silence ⇒ remind once; checkpoint(awaiting_user);
                          independent work only
 persistent_silence ⇒ HANDOFF
-summary ⇒ 1 distinct claim/item; preserve causality, user framing, source ref
+canonical MD (R,L,Q,E,S,H,D) ⇒ key:value / predicate / table (min tokens)
+record ⇒ 1 claim/row; retain scope, modality, conditions, exceptions, causality,
+         exact identifiers, units, thresholds, required refs
+F(narrative ∨ decorative headings ∨ repeated metadata ∨ empty optional fields)
+F(compression changing semantics); raw inputs(I) exempt
 F(fused claims ∨ redundant prose ∨ unusual punctuation in user replies)
 ```
 
@@ -250,15 +254,18 @@ INTAKE(new_input):
   E := one claim/source filename + exact framing + contradictions/probe/results
   user analysis/opinion/feedback ⇒ preserve verbatim I; E/R as applicable
   F(repeated full excerpts)
-R schema: id | rank | current text | source
-R groups: Requirements; Rules; Preferences and Taste; Corrections; Success Criteria
-rank: hard > default > leaning
-never/always ⇒ hard
-prefer/avoid ⇒ default unless explicit task override
-slight preference ⇒ leaning (tie-break)
-conflicting preferences ⇒ stronger rank wins; equal rank ⇒ ask
-correction ⇒ date; inherit actual rank; supersede prior entry
-R text/criteria ⇒ user wording verbatim where possible; redact secrets
+R := active requirements only
+R row := key: constraint [@source]
+key := stable semantic ID; one independent constraint/row
+hard := unprefixed; default := prefer.; leaning := lean.
+accept.<key> := success criterion; same rank semantics
+rank := hard > default > leaning
+rank := actual user modality; never infer approval
+conflict ⇒ stronger rank wins; equal rank ⇒ ask
+correction ⇒ replace same key; preserve old value/date in G
+verbatim ⇒ I + @source; R retains exact identifiers/literals and semantics
+@source required for nontrivial evidence/long input/explicit verbatim criterion
+F(R headings by approval/status ∨ quotes for emphasis ∨ repeated scope ∨ rationale/history)
 changed R ⇒ preserve superseded in G; replace active row; REPLAN
 REPLAN: amend Q; identify affected accepted tasks/retests; confirm ordered Q
 

@@ -24,10 +24,27 @@ Prepare compact ⇒ CHECKPOINT; overwrite(HANDOFF.md); stop expansion
 
 | Comparison (UTF-8 bytes) | Original | Current | Reduction |
 |---|---:|---:|---:|
-| Canonical playbook | 40,262 | 16,744 | 58.4% |
-| Operational Markdown¹ | 46,956 | 18,902 | 59.7% |
+| Canonical playbook | 40,262 | 17,231 | 57.2% |
+| Operational Markdown¹ | 46,956 | 19,389 | 58.7% |
 
 ¹ Playbook, instructions template, checker guide, and installed bootstrap (current only). Original baseline: [initial mirror commit](https://github.com/boogy777-lgtm/workflow-playbook/commit/b5ca92240591d0675b74221cd6d15598df23744d). These are measured byte counts, not claimed tokenizer counts. Actual token savings depend on the model, tokenizer and task; removing historical rounds from startup avoids context growth with completed iterations. Human-facing documentation is excluded from the installed package and the comparison.
+
+## Requirement records
+
+`REQUIREMENTS.md` is an active, machine-oriented contract: one semantic key and one constraint per line. No approval headings, explanatory prose, quotation marks for emphasis, or repeated metadata. Preserve exact names, modalities, scope, conditions and exceptions; retain raw user wording in the source when necessary.
+
+**Before**
+
+```md
+### Согласованный объём
+- `parts`: «Все электрические УГО», включая УГО, которые сейчас хранятся только в виде определений.
+```
+
+**After**
+
+```text
+parts: все электрические УГО (вкл. УГО только в виде определений).
+```
 
 ## Install only the workflow
 
