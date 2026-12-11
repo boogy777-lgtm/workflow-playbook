@@ -24,7 +24,7 @@ legacy_wrapper(git_repo) ⇒ betterleaks git
 legacy_wrapper(¬git_repo) ⇒ betterleaks dir
 git-only pass ⇏ current payload pass
 required coverage := outgoing bytes (staged,unstaged,untracked candidates)
-                     ∧ git_repo full history
+                     ∧ (git_repo ⇒ full history)
 missing coverage ⇒ block; verify CLI; repair/use equivalent scanner
 known-positive cases := history-only,worktree-only,untracked-only,
                         merge-only(if applicable),private-rule,offline

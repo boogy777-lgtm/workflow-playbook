@@ -18,7 +18,7 @@ F(append-only MILESTONES in HotContext)
 | Thaura/other supported host | P(skill or [Instructions](instructions-template.md)) |
 | External publication | [checks/](checks/README.md) gate |
 | Resume | START → LAST_STATE.next |
-| Prepare compact | HANDOFF → overwrite HANDOFF.md; ¬/compact |
+| Prepare compact | HANDOFF → overwrite HANDOFF.md; F(agent /compact) |
 | Stale HANDOFF | START → actual LAST_STATE |
 
 ## Migration

@@ -13,7 +13,7 @@ P(a)         permitted, not required
 ?            unknown; ¬?=?; 0∧?=0; 1∨?=1
 Gate(g)      g=1 only; ?≠1
 Scope(a)     authorized ∧ applicable ∧ safe
-∀a: ¬Scope(a) ⇒ F(a)
+∀a: Scope(a)≠1 ⇒ F(a)
 Authority: approved contract > default > leaning > inference
 Conflict(binding, binding) ⇒ ask; pause affected work
 ```
@@ -23,7 +23,7 @@ Conflict(binding, binding) ⇒ ask; pause affected work
 | Symbol | Path | Authority | Load |
 |---|---|---|---|
 | A | AGENTS.md | bootstrap | entry |
-| P | PLAYBOOK.md | policy | START |
+| PB | PLAYBOOK.md | policy | START |
 | S | LAST_STATE.md | execution cursor | START |
 | Q | todo.md | open tasks, dependencies, receipts | PLAN/BUILD/resume |
 | R | REQUIREMENTS.md | current user contract | relevant scope/CLOSE |
@@ -49,15 +49,15 @@ A := "Read PLAYBOOK.md; execute START."
 host_alt_bootstrap ⇒ same A
 skill/project/system hook := optional accelerator
 START:
-  locate root; read P; sync if sourced from Git;
+  locate root; read PB; sync if sourced from Git;
   read S; reconcile(actual_files, S); load Q cursor/open dependencies;
   load R,L,E,D by scope/index
 missing(S) ∨ stale(S) ⇒ reconstruct(actual evidence, user); unknown=?
 F(resume_from_chat_only)
-unclear_intent ⇒ ask once; user continues ⇒ apply P
-upstream newer ⇒ sync P + bundled C; preserve approved amendments
-sync conflict ∨ known_stale(P) ⇒ block; resolve with user
-approved_policy_change ⇒ update P; checkpoint same round
+unclear_intent ⇒ ask once; user continues ⇒ apply PB
+upstream newer ⇒ sync PB + bundled C; preserve approved amendments
+sync conflict ∨ known_stale(PB) ⇒ block; resolve with user
+approved_policy_change ⇒ update PB; checkpoint same round
 ```
 
 ## 2. State
@@ -84,8 +84,9 @@ phase ∈ {LOCATE, ALIGN, PLAN, BUILD, CLOSE, CLOSED}
 status ∈ {ready, running, verified, awaiting_user, blocked, failed, closed}
 base := fingerprint(relevant project + canonical files; exclude S,H,volatile)
 CHECKPOINT:
-  reconcile; persist Q,R,L,E,D deltas; preserve history(G);
-  promote durable lessons; compute base; atomic_replace(S,rev+1)
+  reconcile; promote durable lessons; persist Q,R,L,E,D deltas;
+  preserve history(G); compute base; update actual phase/status/cursor/next/block;
+  inflight:=unresolved intent or -; atomic_replace(S,rev+1)
 before product/canonical mutation ⇒ atomic_replace(S,rev+1, running,inflight)
 new round ⇒ round+1; unique backup suffix
 after success/failure/stall ∨ before next task/handoff/end ⇒ CHECKPOINT
@@ -104,13 +105,14 @@ F(append(S) ∨ dropping live obligations for length)
 ```text
 Claim(x) ⇒ evidence(x) ∨ label_unknown(x)
 Risk(t) := external_facing ∨ security ∨ money_moving ∨ data_loss_capable
-TechOK(t) := required_checks_pass ∧ meets_R
-              ∨ user_judged(t) ∧ specified_evidence ∧ meets_R
+user_judged(t) ⇒ no_applicable_automatable_proof(t)
+TechOK(t) := meets_R ∧ ((¬user_judged(t) ∧ required_checks_pass)
+              ∨ (user_judged(t) ∧ specified_evidence_verified))
 Accept(t) := user_confirmed_after_clean_reload_in_target
-             ∨ user_judged(t) ∧ explicit_user_review
+             ∨ (user_judged(t) ∧ explicit_user_review)
 Done(t) := TechOK(t) ∧ Accept(t)
-¬Done(t) ⇒ F(mark_done(t))
-cosmetic(t) ⇒ P(skip irrelevant technical/research checks); ¬P(skip acceptance)
+Done(t)≠1 ⇒ F(mark_done(t))
+cosmetic(t) ⇒ P(skip irrelevant technical/research checks); F(skip acceptance)
 Risk(t) ⇒ individual proof + acceptance
 related_small_tasks ∧ ∀t: ¬Risk(t) ∧ TechOK(t) ⇒ P(batch_acceptance)
 
@@ -121,8 +123,8 @@ input ⇒ investigate; F(input_as_automatic_truth)
 
 BackupReq(f) := config(f) ∨ data(f) ∨
                 (predates_round(f) ∧ f∉T) ∨ provenance_unknown(f)
-Write(f) ∧ BackupReq(f) ⇒ snapshot(B/f.bak-pre<round>) BEFORE edit
-f∈{S,H} ⇒ atomic replacement + bounded recovery slot, not cumulative snapshots
+Write(f) ∧ BackupReq(f) ∧ f∉{S,H} ⇒ snapshot(B/f.bak-pre<round>) BEFORE edit
+Write(f) ∧ f∈{S,H} ⇒ atomic replacement + bounded recovery slot, not cumulative snapshots
 Remove(f) ⇒ move(X)
 Delete(f) ⇒ Gate(phase=CLOSE ∧ user_approved(f))
 active_week ⇒ review X size; verify recent B exists ∧ readable/decryptable;
@@ -177,8 +179,8 @@ CustomOK := ∀ applicable custom rule/config: known_positive_test_pass
 PublishGate := Scope(publish) ∧ manual_review ∧ current_payload_scan=0
                ∧ (¬git_repo ∨ full_history_scan=0) ∧ CustomOK
 PublishGate≠1 ⇒ F(publish)
-publish ⇒ run C FIRST; scan actual outgoing tracked/staged/unstaged/untracked
-C := C/run-secret-check.ps1 ∨ C/run-secret-check.sh
+before publish ⇒ run C; scan actual outgoing tracked/staged/unstaged/untracked
+Wrapper ∈ {checks/run-secret-check.ps1, checks/run-secret-check.sh}
 C coverage unproven ⇒ repair/use verified equivalent; no bypass
 C missing/failing ⇒ block
 T pass ⇏ C pass; C pass ⇏ T pass
@@ -199,14 +201,14 @@ hit ⇒ redact; review; rotate exposed credentials;
 
 | State | Obligations | Transition guard → state |
 |---|---|---|
-| LOCATE | Ask location + proposed default; dedicated folder → ask root/subfolder; verify storage or record assumption; create A/P + V/ignore + C | approved root ∧ durable route ∧ bootstrap → ALIGN |
+| LOCATE | Ask location + proposed default; dedicated folder → ask root/subfolder; verify storage or record assumption; create A/PB + S + V/ignore + C; initialize Q,R,L,E,I,T,B,X | approved root ∧ durable route ∧ bootstrap → ALIGN |
 | ALIGN | read-only product recon; INTAKE; research; target toolchain probes; ask ≈5 questions/batch; restate goal/constraints/criteria | user confirms R → PLAN |
 | PLAN | split Q; define deps/scope/proof@target/user-check; backlog; order deps > risk reduction > easy/low-invasion; minimal end-to-end MVP first | ordered Q approved → BUILD |
 | BUILD | STEP | all required Done → CLOSE; changed R → PLAN |
 | CLOSE | X categories/sizes → user approval → approved delete; full T+C; compare every criterion | checks green ∧ criteria satisfied/approved limitations ∧ final acceptance → CLOSED |
 
 ```text
-¬approved_root ⇒ F(create/write new root)
+approved_root≠1 ⇒ F(create/write new root)
 storage unverified ⇒ ask ∨ record assumption
 named_project absent ⇒ suggest once + give instructions-template.md
 project/Instructions creation := user action; decline/unavailable ⇒ proceed
@@ -234,6 +236,7 @@ rank: hard > default > leaning
 never/always ⇒ hard
 prefer/avoid ⇒ default unless explicit task override
 slight preference ⇒ leaning (tie-break)
+conflicting preferences ⇒ stronger rank wins; equal rank ⇒ ask
 correction ⇒ date; inherit actual rank; supersede prior entry
 R text/criteria ⇒ user wording verbatim where possible; redact secrets
 changed R ⇒ preserve superseded in G; replace active row; REPLAN
@@ -268,14 +271,14 @@ STEP(t):
   applicable syntax/build/regression checks; publish_step ⇒ C first;
   record each result@machine/OS/runtime + proof_ref
   failed/unavailable_required_check ⇒ FAIL(t)
-  TechOK(t) ⇒ verified; request Accept(t); awaiting_user; CHECKPOINT
-  Accept(t) ∧ TechOK(t) ⇒ done; CHECKPOINT
+  TechOK(t) ⇒ verified; checkpoint(awaiting_user); request Accept(t)
+  Done(t)=1 ⇒ Q.state:=done; CHECKPOINT
 config/path-heavy edit ⇒ literal replace + assert count ∨ full rewrite
 F(sed/perl on backslashes/special strings)
 multistep/destructive logic ⇒ script file; F(inline)
 target_untested ⇒ label everywhere including headline
-F(request acceptance before TechOK)
-F(start dependent task before Done(dependency))
+TechOK(t)≠1 ⇒ F(request acceptance)
+Done(dependency)≠1 ⇒ F(start dependent task)
 
 FAIL(t,fix):
   Q.state:=blocked/failed
