@@ -24,7 +24,7 @@ Read this core once. Before an event below, open the linked file relative to the
 
 | Event → action | Read before action |
 |---|---|
-| LOCATE, ALIGN, PLAN, CLOSE, INTAKE, MIGRATE, FORMAT_MIGRATE, MERGE_LESSONS | [Lifecycle](protocols/lifecycle.md) |
+| LOCATE, ALIGN, PLAN, CLOSE, INTAKE, MIGRATE, FORMAT_MIGRATE, MERGE_LESSONS, MERGE_EVIDENCE | [Lifecycle](protocols/lifecycle.md) |
 | FAIL, retry, interrupted/invalid checkpoint, HANDOFF, compaction, RESUME, session split | [Recovery](protocols/recovery.md) |
 | LOCATE, setup, credential, publish, CLOSE, scanner/rule/config/hit | [Security](protocols/security.md) |
 
@@ -45,7 +45,7 @@ F(invent missing protocol)
 | Q | todo.md | open tasks, dependencies, receipts | PLAN/BUILD/resume |
 | R | REQUIREMENTS.md | current user contract | relevant scope/CLOSE |
 | L | LEARNINGS.md | active lessons/decisions | relevant scope |
-| E | RESEARCH.md | evidence index/recon | relevant scope |
+| E | RESEARCH.md | active findings + proof refs | relevant scope |
 | I | research-material/ | original inputs | referenced only |
 | H | HANDOFF.md | latest transfer | explicit resume |
 | D | scoped specs | model/contracts/conventions/integration | governed edit |
@@ -142,7 +142,9 @@ phase ∈ {LOCATE, ALIGN, PLAN, BUILD, CLOSE, CLOSED}
 status ∈ {ready, running, verified, awaiting_user, blocked, failed, closed}
 base := fingerprint(relevant project + canonical files; exclude S,H,volatile)
 CHECKPOINT:
-  reconcile; pending durable lessons ⇒ MERGE_LESSONS; persist Q,R,L,E,D deltas;
+  reconcile; pending durable lessons ⇒ MERGE_LESSONS;
+  pending findings ∨ obsolete E refs ∨ E budget review due ⇒ MERGE_EVIDENCE;
+  persist Q,R,L,E,D deltas;
   preserve history(G); compute base; update actual phase/status/cursor/next/block;
   inflight:=unresolved intent or -; atomic_replace(S,rev+1)
 before product/canonical mutation ⇒ atomic_replace(S,rev+1, running,inflight)
@@ -275,6 +277,9 @@ A := bootstrap pointer only; preserve existing local instructions
 PB/binding modules/static templates/raw I/unrelated docs ⇒ exempt; D native syntax iff necessary
 generated D row := id|constraint[|ref]
 E row := id|claim|source[|evidence@env|tags]
+E key := scope + independent question + material conditions; id stable across reruns
+E budget := 64 KiB UTF-8 by default; review due on crossing or at weekly review while over
+F(run-by-run E rows ∨ dropping live proof to meet budget)
 R := active requirements only
 R row := key:constraint[|source|tags]
 spec.<id>:relative-path[|source|tags] := D route; register all governed specs
@@ -326,7 +331,8 @@ STEP(t):
   confirm scope/base/proof; backup; persist inflight;
   surgical_edit(t); new_behavior ⇒ add/update T;
   applicable syntax/build/regression checks; publish_step ⇒ C first;
-  record each result@machine/OS/runtime + proof_ref
+  record each result@machine/OS/runtime in run evidence; Q.ref → current proof per criterion + target;
+  superseded runs → G; only durable findings → E via MERGE_EVIDENCE
   failed/unavailable_required_check ⇒ FAIL(t) (load recovery)
   TechOK(t) ⇒ verified; checkpoint(awaiting_user); request Accept(t)
   Done(t)=1 ⇒ Q.state:=done; CHECKPOINT

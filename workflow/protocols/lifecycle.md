@@ -48,9 +48,30 @@ INTAKE(new_input):
   preserve originals(I) same round, subject to Secret;
   image ⇒ inspect visual/text/implications;
   material image meaning ⇒ ask user interpretation/reason;
-  E: preserve framing/contradictions/probes
+  durable findings ⇒ MERGE_EVIDENCE; preserve framing/contradictions/probes by ref
   user analysis/opinion/feedback ⇒ preserve verbatim I; E/R as applicable
   F(repeated full excerpts)
+```
+
+## Merge evidence
+
+```text
+MERGE_EVIDENCE:
+  durable := finding needed for a decision, reuse, acceptance or unresolved discrepancy
+  ordinary run/status/retry ⇒ Q + proof ref; F(new E row for the run)
+  raw logs, hashes, paths, build details ⇒ referenced proof; E holds concise claim + locator
+  compare pending findings with E by semantic key; budget review ⇒ inspect all E
+  same finding ∧ same conditions ⇒ reuse id; refresh only changed proof refs;
+    preserve pinned acceptance, failure and reproduction evidence for the original revision
+  distinct material conditions ⇒ separate scope; conflicting results ⇒ retain both refs
+    + unresolved status until explained; F(last run wins)
+  new durable finding ∧ no matching key ⇒ allocate fresh id; F(reuse retired id)
+  duplicate ∨ superseded ∨ obsolete ⇒ verify history in G (prior rows + proof + provenance);
+    preserve surviving id; retarget live refs only to equivalent evidence;
+    remove from E only after verifying all live refs resolve and required proof is recoverable
+  unknown scope ∨ missing archive ∨ unverified refs ⇒ keep affected rows; report blocker
+  still over budget ⇒ report size + reason; retain required evidence; stop this pass
+  unchanged batch ⇒ no rewrite; F(recursive checkpoint ∨ new E row for maintenance)
 ```
 
 ## Merge lessons
